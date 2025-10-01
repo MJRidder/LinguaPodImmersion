@@ -240,7 +240,27 @@ def show_podcast_generator():
         st.divider()
         st.subheader("Your Generated Podcast")
         
-        st.audio(st.session_state.generated_audio, format='audio/mp3')
+        import base64
+        audio_base64 = base64.b64encode(st.session_state.generated_audio).decode()
+        
+        speed_control = st.select_slider(
+            "Playback Speed",
+            options=[0.5, 0.75, 1.0, 1.25, 1.5, 2.0],
+            value=1.0,
+            format_func=lambda x: f"{x}x"
+        )
+        
+        audio_html = f"""
+        <audio id="podcast-player" controls style="width: 100%;">
+            <source src="data:audio/mp3;base64,{audio_base64}" type="audio/mp3">
+            Your browser does not support the audio element.
+        </audio>
+        <script>
+            var audio = document.getElementById('podcast-player');
+            audio.playbackRate = {speed_control};
+        </script>
+        """
+        st.components.v1.html(audio_html, height=60)
         
         audio_bytes = get_audio_bytes(st.session_state.generated_audio)
         st.download_button(
