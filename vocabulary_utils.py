@@ -6,29 +6,37 @@ import json
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 client = OpenAI(api_key=OPENAI_API_KEY)
 
+def get_base_language(language_with_dialect: str) -> str:
+    """Extract base language from language with dialect."""
+    if "(" in language_with_dialect:
+        return language_with_dialect.split("(")[0].strip()
+    return language_with_dialect
+
 def extract_vocabulary(script: str, language: str, difficulty: str) -> List[Dict[str, str]]:
     """
     Extract key vocabulary from the podcast script with translations.
     
     Args:
         script: The podcast script text
-        language: The language of the script
+        language: The language of the script (may include dialect)
         difficulty: The difficulty level
         
     Returns:
         List of vocabulary items with word, translation, and context
     """
-    if not OPENAI_API_KEY or language.lower() == "english":
+    base_lang = get_base_language(language)
+    
+    if not OPENAI_API_KEY or base_lang.lower() == "english":
         return []
     
     try:
         num_words = 5 if difficulty.lower() == "easy" else (8 if difficulty.lower() == "medium" else 12)
         
         system_prompt = f"""You are a language learning assistant. Extract {num_words} key vocabulary words 
-from the provided {language} text that are most important for learners to understand.
+from the provided {base_lang} text that are most important for learners to understand.
 
 For each word, provide:
-1. The word in {language}
+1. The word in {base_lang}
 2. English translation
 3. A brief context or example from the text
 
@@ -38,7 +46,7 @@ Return ONLY a valid JSON array of objects with keys: "word", "translation", "con
             model="gpt-4o-mini",
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": f"Extract key vocabulary from this {language} text:\n\n{script}"}
+                {"role": "user", "content": f"Extract key vocabulary from this {base_lang} text:\n\n{script}"}
             ],
             max_tokens=1000
         )
@@ -79,13 +87,15 @@ def get_transcript_with_translations(script: str, language: str, style: str) -> 
     
     Args:
         script: The podcast script text
-        language: The language of the script
+        language: The language of the script (may include dialect)
         style: Single Narrator or Two-Person Conversation
         
     Returns:
         List of transcript segments with original text and translation
     """
-    if not OPENAI_API_KEY or language.lower() == "english":
+    base_lang = get_base_language(language)
+    
+    if not OPENAI_API_KEY or base_lang.lower() == "english":
         return []
     
     try:
@@ -144,19 +154,21 @@ def translate_text(text: str, source_language: str) -> str:
     
     Args:
         text: The text to translate
-        source_language: The source language
+        source_language: The source language (may include dialect)
         
     Returns:
         Translated text in English
     """
-    if not OPENAI_API_KEY or source_language.lower() == "english":
+    base_lang = get_base_language(source_language)
+    
+    if not OPENAI_API_KEY or base_lang.lower() == "english":
         return text
     
     try:
         response = client.chat.completions.create(
             model="gpt-4o-mini",
             messages=[
-                {"role": "system", "content": f"Translate the following {source_language} text to English. Provide only the translation, no explanations."},
+                {"role": "system", "content": f"Translate the following {base_lang} text to English. Provide only the translation, no explanations."},
                 {"role": "user", "content": text}
             ],
             max_tokens=500

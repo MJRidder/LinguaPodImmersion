@@ -119,8 +119,23 @@ def show_podcast_generator():
         
         language = st.selectbox(
             "Select Language",
-            options=["German", "Dutch", "English"],
-            help="Choose the language for your podcast"
+            options=[
+                "English (US)", "English (UK)", "English (Australian)",
+                "Spanish (Spain)", "Spanish (Latin America)", "Spanish (Mexico)",
+                "French (France)", "French (Canadian)",
+                "German (Germany)", "German (Austrian)", "German (Swiss)",
+                "Italian",
+                "Portuguese (Brazil)", "Portuguese (Portugal)",
+                "Dutch (Netherlands)", "Dutch (Belgian)",
+                "Russian", "Japanese",
+                "Chinese (Mandarin)", "Chinese (Cantonese)",
+                "Korean",
+                "Arabic (Modern Standard)", "Arabic (Egyptian)", "Arabic (Levantine)",
+                "Hindi", "Polish", "Turkish",
+                "Swedish", "Norwegian", "Danish", "Finnish",
+                "Greek", "Thai", "Vietnamese"
+            ],
+            help="Choose the language and dialect for your podcast"
         )
         
         difficulty = st.selectbox(
@@ -282,7 +297,10 @@ def show_podcast_generator():
         if st.session_state.transcript_segments and len(st.session_state.transcript_segments) > 0:
             with st.expander("📝 Transcript with Translations"):
                 params = st.session_state.podcast_params
-                if params.get('language', '').lower() == 'english':
+                def get_base_language(lang):
+                    return lang.split("(")[0].strip() if "(" in lang else lang
+                
+                if get_base_language(params.get('language', '')).lower() == 'english':
                     st.info("English podcasts don't require translation")
                     st.text_area(
                         "Transcript",
