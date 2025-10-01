@@ -111,16 +111,18 @@ Format as a dialogue with clear speaker labels (Speaker A: and Speaker B:)."""
         # the newest OpenAI model is "gpt-5" which was released August 7, 2025.
         # do not change this unless explicitly requested by the user
         response = client.chat.completions.create(
-            model="gpt-5",
+            model="gpt-4o-mini",
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt}
             ],
-            max_completion_tokens=3000
+            max_tokens=3000
         )
         
-        script = response.choices[0].message.content.strip()
-        return script
+        script = response.choices[0].message.content
+        if script:
+            script = script.strip()
+        return script if script else ""
         
     except Exception as e:
         raise Exception(f"Failed to generate podcast script: {str(e)}")

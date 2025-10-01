@@ -43,7 +43,10 @@ Return ONLY a valid JSON array of objects with keys: "word", "translation", "con
             max_tokens=1000
         )
         
-        result = response.choices[0].message.content.strip()
+        result = response.choices[0].message.content
+        if not result:
+            return []
+        result = result.strip()
         
         try:
             if result.startswith('['):
@@ -159,8 +162,10 @@ def translate_text(text: str, source_language: str) -> str:
             max_tokens=500
         )
         
-        translation = response.choices[0].message.content.strip()
-        return translation
+        translation = response.choices[0].message.content
+        if translation:
+            translation = translation.strip()
+        return translation if translation else text
         
     except Exception as e:
         print(f"Error translating text: {str(e)}")
