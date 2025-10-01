@@ -3,6 +3,7 @@ import os
 from podcast_generator import generate_podcast_script, generate_audio
 from audio_utils import save_audio_file, get_audio_bytes
 from db_utils import create_user, authenticate_user, save_podcast
+from vocabulary_utils import extract_vocabulary, get_transcript_with_translations
 import time
 
 st.set_page_config(
@@ -23,6 +24,10 @@ if 'current_podcast_id' not in st.session_state:
     st.session_state.current_podcast_id = None
 if 'podcast_params' not in st.session_state:
     st.session_state.podcast_params = {}
+if 'vocabulary' not in st.session_state:
+    st.session_state.vocabulary = []
+if 'transcript_segments' not in st.session_state:
+    st.session_state.transcript_segments = []
 
 def show_auth_page():
     st.title("🎧 LinguaPod Immersion")
@@ -207,6 +212,15 @@ def show_podcast_generator():
                     'length': length
                 }
                 
+                status_text.text("📚 Extracting vocabulary...")
+                progress_bar.progress(90)
+                
+                vocabulary = extract_vocabulary(script, language, difficulty)
+                st.session_state.vocabulary = vocabulary
+                
+                transcript_segments = get_transcript_with_translations(script, language, style)
+                st.session_state.transcript_segments = transcript_segments
+                
                 progress_bar.progress(100)
                 status_text.text("✅ Podcast generated successfully!")
                 time.sleep(0.5)
@@ -237,7 +251,41 @@ def show_podcast_generator():
             use_container_width=True
         )
         
-        if st.session_state.generated_script:
+        if st.session_state.vocabulary and len(st.session_state.vocabulary) > 0:
+            with st.expander("📚 Key Vocabulary"):
+                for vocab in st.session_state.vocabulary:
+                    st.markdown(f"**{vocab.get('word', '')}** - {vocab.get('translation', '')}")
+                    if vocab.get('context'):
+                        st.caption(vocab.get('context'))
+                    st.divider()
+        
+        if st.session_state.transcript_segments and len(st.session_state.transcript_segments) > 0:
+            with st.expander("📝 Transcript with Translations"):
+                params = st.session_state.podcast_params
+                if params.get('language', '').lower() == 'english':
+                    st.info("English podcasts don't require translation")
+                    st.text_area(
+                        "Transcript",
+                        value=st.session_state.generated_script,
+                        height=300,
+                        disabled=True,
+                        label_visibility="collapsed"
+                    )
+                else:
+                    for segment in st.session_state.transcript_segments:
+                        if segment.get('speaker'):
+                            st.markdown(f"**{segment['speaker']}:**")
+                        
+                        col1, col2 = st.columns(2)
+                        with col1:
+                            st.markdown(f"*{params.get('language', '')}:*")
+                            st.write(segment.get('original', ''))
+                        with col2:
+                            st.markdown("*English:*")
+                            st.write(segment.get('translation', ''))
+                        st.divider()
+        
+        elif st.session_state.generated_script:
             with st.expander("📄 View Podcast Script"):
                 st.text_area(
                     "Script",
